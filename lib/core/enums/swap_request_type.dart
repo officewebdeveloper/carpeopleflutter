@@ -1,0 +1,4 @@
+enum SwapRequestType {
+  profit,
+  loss,
+}

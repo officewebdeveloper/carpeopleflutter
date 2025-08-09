@@ -1,0 +1,4 @@
+enum DeleteSource {
+  myAds,
+  carDetail,
+}

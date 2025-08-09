@@ -1,0 +1,320 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /Messages/{messageId} {
+      allow create: if userCanSendMessage();
+      allow update: if userCanUpdateMessage();
+      allow read: if userCanReadMessages();
+    }
+
+    match /Blocks/BlocksDocument/{blockerUserId}/{blockedUserId} {
+      allow create: if userCanBlockAnotherUser(blockerUserId);
+      allow delete: if userCanUnblockAnotherUser(blockerUserId);
+      allow read: if userCanReadBlockState(blockerUserId);
+    }
+      
+    match /ChatRooms/{chatId} {
+      allow write: if userCanCreateAChatRoom();
+      allow update: if userCanRemoveAChatRoom();
+      allow update: if userCanReEnterAChatRoom();
+      allow update: if userCanReEnterOtherUser();
+      allow update: if userCanUpdateAChatRoom();
+      allow list: if userCanReadChatRoomsList();
+      allow get: if userCanReadASingleChatRoom();
+    }
+
+    match /Bans/{userId} {
+      allow read, write: if false;
+    }
+
+    match /MessageDeleteRequests/{requestId} {
+      allow create: if userCanSendADeleteMessageRequest();
+      allow read: if false;
+    }
+
+    match /Reports/{reportId} {
+      allow create: if userCanReportAnotherUser();
+      allow update: if userCanUpdateUnresolvedReport();
+      allow read: if userCanReadTheirOwnReports();
+    }
+    
+    match /Users/{userId} {
+    	allow create: if userCanCreateTheirData(userId);
+      allow update: if userCanUpdateTheirData(userId);
+      allow read: if isSignedIn();
+
+      match /Private/FcmTokens {
+        allow write: if userCanUpdateTheirFcmTokens(userId);
+        allow read: if userCanReadTheirFcmTokens(userId);
+      }
+    }
+
+    // Messages
+    function userCanSendMessage() {
+      return isSignedIn() && isUserChatId() && isCorrectSenderAndReceiver() && hasOnlyMessageFields() && isCalm() && !isUserBlockedByReceiver() && !isUserBannedByAdmin();
+    }
+
+    function userCanUpdateMessage() {
+      return  isSignedIn() && isReceiver() && updateHasOnlyIsSeenField() && isCalm() && !isUserBannedByAdmin();
+    }
+
+    function userCanReadMessages() {
+      return isSignedIn() && meetsQueryLimit();
+    }
+
+    // Blocks
+    function userCanBlockAnotherUser(blockerUserId) {
+      return isUserRelatedToADocument(blockerUserId) && hasOnlyBlockFields() && isCalm();
+    }
+
+    function userCanUnblockAnotherUser(blockerUserId) {
+      return isUserRelatedToADocument(blockerUserId) && isCalm();
+    }
+
+    function userCanReadBlockState(blockerUserId) {
+      return isUserRelatedToADocument(blockerUserId);
+    }
+
+    // ChatRooms
+    function userCanCreateAChatRoom() {
+      return isSignedIn() && isUserInUsersInChatArray() && isUserInUsersIdArray() && hasOnlyChatRoomFields() && isCalm() && !isUserBannedByAdmin();
+    }
+
+    function userCanRemoveAChatRoom() {
+      return isSignedIn() && isUserInChat() && onlyRemovesTheirOwnIdInChat() && isCalm();
+    }
+
+    function userCanReEnterAChatRoom() {
+      return isSignedIn() && hasOnlyUsersInChatAndUpdateFields() && arrayHasCorrectItemsForRecreaction(resourceData().UsersId) && isCalm();
+    }
+
+    function userCanReEnterOtherUser() {
+      return isSignedIn() && arrayHasCorrectItemsForRecreaction(resourceData().UsersId) && isCalm();
+    }
+
+    function userCanUpdateAChatRoom() {
+      return isSignedIn() && isUserInChat() && hasOnlyUpdateField() && isCalm();
+    }
+
+    function userCanReadChatRoomsList() {
+      return isSignedIn() && isUserInChat() && meetsQueryLimit();
+    }
+
+    function userCanReadASingleChatRoom() {
+      return isSignedIn() && isUserInChatUsers();
+    }
+
+    // Message delete requests
+    function userCanSendADeleteMessageRequest() {
+      return isSignedIn() && isUserChatId() && hasOnlyDeleteData() && isRequestForCurrentUser() && isCalm();
+    }
+    
+    // Reports
+    function userCanReportAnotherUser() {
+      return isSignedIn() && isReporter() && hasOnlyReportFields() && isCalm();
+    }
+
+    function userCanUpdateUnresolvedReport() {
+      return isSignedIn() && isReporterSource() && hasOnlyUpdateField() && isCalm();
+    }
+
+    function userCanReadTheirOwnReports() {
+      return isSignedIn() && isReporterSource() && meetsQueryLimit();
+    }
+
+    function userCanCreateTheirData(userId) {
+      return isUserRelatedToADocument(userId) && hasTimestamp() && hasOnlyUserFields();
+    }
+
+    function userCanUpdateTheirData(userId) {
+      return isUserRelatedToADocument(userId) && hasTimestamp() && hasOnlyUserUpdateFields();
+    }
+
+    function userCanUpdateTheirFcmTokens(userId) {
+      return isUserRelatedToADocument(userId) && isCalm();
+    }
+
+    function userCanReadTheirFcmTokens(userId) {
+      return isUserRelatedToADocument(userId);
+    }
+
+    function isUserRelatedToADocument(userId) {
+      return isSignedIn() && isUsersDocument(userId);
+    }
+
+    function isRequestForCurrentUser() {
+      return resourceData().UserId == authId();
+    }
+
+    function hasOnlyUpdateField() {
+      let updateFields = ['UpdatedAt'];
+      return affectedKeys().hasOnly(updateFields);
+    }
+
+    function hasOnlyUsersInChatAndUpdateFields() {
+      let usersInChatUpdateFields = ['UsersInChat', 'UpdatedAt'];
+      return affectedKeys().hasOnly(usersInChatUpdateFields);
+    }
+
+    function onlyRemovesTheirOwnIdInChat() {
+      let hasOneAffectedKey = affectedKeys().hasOnly(['UsersInChat']);
+      let requestArrayHasOneLessItem = resourceData().UsersInChat.size() == resource.data.UsersInChat.size() - 1;
+      let deletedItemIsCurrentUser = resource.data.UsersInChat.removeAll(resourceData().UsersInChat)[0] == authId();
+      return hasOneAffectedKey && requestArrayHasOneLessItem && deletedItemIsCurrentUser;
+    }
+
+    function isUserInUsersIdArray() {
+      return arrayHasCorrectItems(resourceData().UsersId);
+    }
+
+    function isUserInUsersInChatArray() {
+      return arrayHasCorrectItems(resourceData().UsersInChat); 
+    }
+
+    function arrayHasCorrectItems(usersArray) {
+      let onlyHasTwoItems = usersArray.size() == 2;
+      let firstItemIsCurrentUser = usersArray[0] == authId();
+      let secondItemIsNotCurrentUser = usersArray[1] != authId();
+
+      return onlyHasTwoItems && firstItemIsCurrentUser && secondItemIsNotCurrentUser; 
+    }
+
+    function arrayHasCorrectItemsForRecreaction(usersArray) {
+      let onlyHasTwoItems = usersArray.size() == 2;
+      let firstItemIsCurrentUser = usersArray[0] == authId();
+      let secondItemIsNotCurrentUser = usersArray[1] != authId();
+      let secondItemIsOtherUserInChat = usersArray[1] in resource.data.UsersId;
+      return onlyHasTwoItems && firstItemIsCurrentUser && secondItemIsNotCurrentUser && secondItemIsOtherUserInChat;
+    }
+
+    function isUserInChat() {
+      let doesNotHaveUserIdFields = !resource.data.keys().hasAll(['UsersInChat', 'UsersId']);
+      let hasAccessToChat = authId() in resource.data.UsersInChat;
+      let isInChat = authId() in resource.data.UsersId;
+      return doesNotHaveUserIdFields || (hasAccessToChat && isInChat);
+    }
+
+    function isUserInChatUsers() {
+      return resource == null || !resource.data.keys().hasAll(['UsersId']) || authId() in resource.data.UsersId;
+    }
+    
+    function isReceiver() {
+    	return resource.data.ReceiverId == authId();
+    }
+    
+    function isCorrectSenderAndReceiver() {
+      let isSender = resourceData().SenderId == authId();
+      let isNotReceiver = resourceData().ReceiverId != authId();
+    	return isSender && isNotReceiver;
+    }
+    
+    function updateHasOnlyIsSeenField() {
+      let isSeenField = ['IsSeen'];
+    	return changedKeys().hasOnly(isSeenField);
+    }
+
+    function hasOnlyUserUpdateFields() {
+      let userFields = ['UserId', 'UserBackendId', 'UserName', 'UserProfileImage', 'LastWriteTimestamp', 'CreatedAt', 'UpdatedAt'];
+      return changedKeys().hasOnly(userFields);
+    }
+
+    function isReporter() {
+      let isReporter = resourceData().ReporterId == authId();
+      let isNotReportee = resourceData().ReporteeId != authId();
+      return isReporter && isNotReportee; 
+    }
+
+    function isReporterSource() {
+      return resource.data.ReporterId == authId(); 
+    }
+
+    function hasOnlyDeleteData() {
+      let deleteMessagesFields = ['MessageDeleteRequestId', 'ChatRoomId', 'UserId', 'IsDone', 'CreatedAt', 'UpdatedAt'];
+      return keys().hasOnly(deleteMessagesFields);
+    }
+
+    function hasOnlyReportFields() {
+      let reportFields = ['ReportId', 'ChatRoomId', 'ReporterId', 'ReporteeId', 'IsResolved', 'CreatedAt', 'UpdatedAt'];
+      return keys().hasOnly(reportFields);
+    }
+
+    function hasOnlyUserFields() {
+      let userFields = ['UserId', 'UserBackendId', 'UserName', 'UserProfileImage', 'LastWriteTimestamp', 'CreatedAt', 'UpdatedAt'];
+      return keys().hasOnly(userFields);
+    }
+
+    function hasOnlyMessageFields() {
+      let messageFields = ['MessageId', 'ChatRoomId', 'AccessibleByUsers', 'SenderId', 'ReceiverId', 'Message', 'IsNotificationSent', 'IsSeen', 'CreatedAt', 'UpdatedAt'];
+      return keys().hasOnly(messageFields);
+    }
+
+    function hasOnlyBlockFields() {
+      let blockFields = ['BlockedUserId', 'BlockerUserId', 'CreatedAt', 'UpdatedAt'];
+      return keys().hasOnly(blockFields);
+    }
+
+    function hasOnlyChatRoomFields() {
+      let chatRoomFields = ['ChatRoomId', 'UsersInChat', 'UsersId', 'UsersBackendId', 'CreatedAt', 'UpdatedAt'];
+      return keys().hasOnly(chatRoomFields);
+    }
+    
+    function isUserBlockedByReceiver() {
+      let blockPath = /databases/$(database)/documents/Blocks/BlocksDocument/$(resourceData().ReceiverId)/$(request.auth.uid);
+    	return exists(blockPath);
+    }
+
+    function isUserBannedByAdmin() {
+      let banPath = /databases/$(database)/documents/Bans/$(request.auth.uid);
+    	return exists(banPath);
+    }
+    
+    function hasTimestamp() {
+    	return resourceData().LastWriteTimestamp == request.time;
+  	}
+
+    function changedKeys() {
+      return resourceData().diff(resource.data).changedKeys();
+    }
+    
+    function isCalm() {
+      let userPath = /databases/$(database)/documents/Users/$(request.auth.uid);
+      let limitDuration = duration.value(250, 'ms');
+      let isCalm = getAfter(userPath).data.LastWriteTimestamp
+              > get(userPath).data.LastWriteTimestamp + limitDuration;
+    	return isCalm;
+		}
+
+    function keys() {
+      return resourceData().keys();
+    }
+
+    function affectedKeys() {
+      return resourceData().diff(resource.data).affectedKeys();
+    }
+
+    function authId() {
+      return request.auth.uid;
+    }
+    
+    function meetsQueryLimit() {
+      let queryLimit = 20;
+    	return request.query.limit <= queryLimit;
+		}
+    
+    function isUserChatId() {
+    	return resourceData().ChatRoomId.matches(".*"+request.auth.uid+".*");
+    }
+    
+    function isSignedIn() {
+    	return request.auth != null;
+    }
+    
+    function isUsersDocument(userId) {
+    	return authId() == userId;
+    }
+
+    function resourceData() {
+      return request.resource.data;
+    }
+  }
+}

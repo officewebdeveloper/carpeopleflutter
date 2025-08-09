@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+
+class AppColors {
+  static const Color primaryColor = Color(0xffffffff);
+  static const Color primaryColorDark = Color(0xffffffff); // Color(0xfff8f8f9);
+  static const Color accentColor = Color(0xff5FC0D8);
+  static const Color primaryBackground = Color(0xfffcfdff);
+  static const Color navigationBarColor = Color(0xfff2f2f2);
+  static const Color borderColor = Color(0xffdbd9d9);
+  static const Color greyItemBackground = Color(0xffFAFAFB);
+  static Color shadowColor = const Color(0xff3F464D).withOpacity(0.2);
+  static Color systemMsgBackgroundColor = accentColor.withOpacity(0.1);
+  static const Color greenLightBackground = Color(0xfff0fbf7);
+  static const Color textSubtitleColor = Color(0xff4E4E4E);
+  static const Color dividerColor = Color(0xffF3F5F8);
+  static Color borderColor2 = const Color(0xff000000).withOpacity(0.02);
+  static const Color cardBorderColor = Color(0xffF3F5F8);
+  static const Color colorRed = Color(0xffED474D);
+  static const Color textTitleColor = Color(0xff1A1A1A);
+  static const Color lightButtonBG = Color(0xffF4F4F7);
+  static const Color buttonBarDeactiveColor = Color(0xff35373F);
+  static const Color buttonBarIconDeactiveColor = Color(0xff35373F);
+  static const Color hintInputTextColor = Color(0xff788894);
+  static const Color inputBGColor = Color(0xffF4F4F7);
+  static const Color selectiveInputIconColor = Color(0xff6B6977);
+  static const Color greenColor = Color(0xff42D39F);
+  static const Color checkboxBG = Color(0xffF4F4F8);
+  static const Color starColor = Color(0xffFFA800);
+  static const Color colorBlue = Color(0xff63A6E4);
+  static Color starDeactiveColor = const Color(0xff87898F).withOpacity(0.5);
+  static const Color orangeColor = Color(0xffF1A158);
+  static Color boxShadowColor = const Color(0xff2A2E32).withOpacity(0.01);
+  static const Color bottomSheetHandleColor = Color(0xffF1F2F3);
+  static const Color othersMessageColor = Color(0xfff8f8fa);
+  static const Color lightButtonColor = Color(0xffEAECED);
+  static const Color lightButtonTextColor = Color(0xff787781);
+  static const Color visaCardColor = Color(0xff2888D2);
+  static const Color mastercardColor = Color(0xff28C681);
+  static const Color introUnselectedDotColor = Color(0xffEAEDEE);
+  static const Color colorPink = Color(0xffED4796);
+}

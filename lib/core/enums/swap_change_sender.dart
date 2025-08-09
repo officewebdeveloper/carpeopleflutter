@@ -1,0 +1,4 @@
+enum SwapChangeSender {
+  me,
+  other,
+}

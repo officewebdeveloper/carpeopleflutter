@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "314997662274",
+    "project_id": "carpeople-892b7",
+    "storage_bucket": "carpeople-892b7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:314997662274:android:6a6e62a9a2998314b243db",
+        "android_client_info": {
+          "package_name": "ae.appfinder.swappy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAY0tWvcKURStI5uLgRvyDbP7Ox6eftfMo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

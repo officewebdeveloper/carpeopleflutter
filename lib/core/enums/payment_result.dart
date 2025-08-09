@@ -1,0 +1,4 @@
+enum PaymentResult {
+  successful,
+  unsuccessful,
+}
